@@ -10,6 +10,8 @@
  *      → saves the edits to HubSpot and logs a review note on the deal
  * POST /api/review { owner, t?, dealId, newOwnerId }
  *      → gives the deal to another HubSpot user (picked from the list) and logs it on the deal
+ * POST /api/review { owner, t?, dealId, deleteDeal: true }
+ *      → deletes a deal the person owns (HubSpot keeps it in its recycle bin for 90 days)
  *
  * Access: the team sign-in (or the personal link from the weekly email) opens a person's
  * deals, which they can update. Only BD (M&A) needs more: Tim, John, Chris and Brian unlock
@@ -121,6 +123,23 @@ module.exports = async function (req, res) {
     if (!bdUnlocked && (isBd || String(p.hubspot_owner_id) !== ownerId)) {
       if (isBd && hasBdAccess(owner.email)) { needLogin(res); return; }
       res.status(403).json({ error: isBd ? 'Only the BD group can update BD deals.' : `This deal belongs to someone else in HubSpot, so ${owner.name} can't update it here.` });
+      return;
+    }
+
+    // Delete: only the deal's own owner, never someone else's (not even with BD unlocked).
+    // HubSpot moves it to its recycle bin, where an admin can restore it for 90 days.
+    if (b.deleteDeal === true) {
+      if (String(p.hubspot_owner_id || '') !== ownerId) { res.status(403).json({ error: `Only the deal's owner can delete it. Ask ${(await owners()).find(o => o.id === String(p.hubspot_owner_id))?.name || 'its owner'}, or change the owner first.` }); return; }
+      const when = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago' });
+      // Logged on the deal first, so anyone who restores it sees who deleted it and when
+      await hubspotRequest('POST', '/crm/v3/objects/notes', {
+        properties: { hs_timestamp: new Date().toISOString(), hubspot_owner_id: ownerId,
+          hs_note_body: `<strong>SG Portal deal deleted</strong> by ${esc(owner.name)} on ${when}` },
+        associations: [{ to: { id: dealId }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 214 }] }],
+      }).catch(e => console.warn('Delete note failed:', e.message));
+      await hubspotRequest('DELETE', `/crm/v3/objects/deals/${dealId}`);
+      console.log(`Deal deleted: ${dealId} "${p.dealname}" by ${owner.name}`);
+      res.status(200).json({ ok: true, deleted: dealId });
       return;
     }
 

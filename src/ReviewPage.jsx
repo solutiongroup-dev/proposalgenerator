@@ -83,6 +83,9 @@ const css = `
   .rv-owner select { font-size: 15px; padding: 7px 10px; border: 1px solid #cbd5e0; border-radius: 8px; font-family: inherit; max-width: 100%; }
   .rv-link { background: none; border: none; color: ${BLUE}; font-weight: 600; font-size: 13px; font-family: inherit; cursor: pointer; padding: 2px 0; text-decoration: underline; }
   .rv-btn.small { padding: 7px 14px; font-size: 13px; }
+  .rv-btn.danger { background: #b42318; color: white; border: none; }
+  .rv-link.muted { color: #9aa5b1; font-weight: 500; }
+  .rv-delete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: #4a5568; margin-top: 14px; padding-top: 12px; border-top: 1px solid #edf2f7; }
   .rv-viewonly { font-size: 12px; color: #4a5568; background: #edf2f7; border-radius: 8px; padding: 8px 12px; margin-top: 12px; }
   .rv-board { background: white; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
   .rv-board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 13px; color: #7a8a9a; margin-bottom: 8px; }
@@ -173,7 +176,35 @@ function OwnerLine({ deal, owner, token, people, canEdit, onSignedOut, onOwnerCh
   );
 }
 
-function DealCard({ deal, index, owner, token, open, done, onOpen, onDone, onSignedOut, showOwner, people, onOwnerChanged }) {
+// Delete: only on the person's own deals. Asks first; HubSpot keeps it in its recycle bin for 90 days.
+function DeleteDeal({ deal, owner, token, onSignedOut, onDeleted }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const remove = async () => {
+    setBusy(true); setErr("");
+    try {
+      const r = await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ owner, t: token, dealId: deal.id, deleteDeal: true }) });
+      const d = await r.json().catch(() => ({}));
+      if (d.needLogin) { onSignedOut(d.error); return; }
+      if (!r.ok) throw new Error(d.error || `Could not delete the deal (${r.status}).`);
+      onDeleted(deal.id, deal.name);
+    } catch (e) { setErr(e.message === "Failed to fetch" ? "Could not reach the server." : e.message); setBusy(false); }
+  };
+  return (
+    <div className="rv-delete">
+      {!asking ? <button className="rv-link muted" onClick={() => setAsking(true)}>Delete deal</button> : <>
+        <span>Delete <b>{deal.name}</b> from HubSpot? A HubSpot admin can restore it within 90 days.</span>
+        <button className="rv-btn danger small" disabled={busy} onClick={remove}>{busy ? "Deleting…" : "Yes, delete"}</button>
+        <button className="rv-link" disabled={busy} onClick={() => { setAsking(false); setErr(""); }}>Cancel</button>
+      </>}
+      {err && <div className="rv-msg bad" style={{ width: "100%" }}>{err}</div>}
+    </div>
+  );
+}
+
+function DealCard({ deal, index, owner, token, open, done, onOpen, onDone, onSignedOut, showOwner, people, onOwnerChanged, onDeleted }) {
   const canEdit = deal.canEdit !== false;
   const original = valuesOf(deal);
   const [v, setV] = useState(original);
@@ -278,6 +309,7 @@ function DealCard({ deal, index, owner, token, open, done, onOpen, onDone, onSig
           <button className="rv-btn ghost" disabled={busy || changed.length > 0} onClick={() => save(true)} title={changed.length ? "You've made changes. Save them instead." : ""}>No updates</button>
           {changed.length > 0 && <span style={{ fontSize: 12, color: "#7a8a9a" }}>{changed.length} field{changed.length === 1 ? "" : "s"} changed</span>}
         </div>}
+        {deal.ownerId === String(owner) && <DeleteDeal deal={deal} owner={owner} token={token} onSignedOut={onSignedOut} onDeleted={onDeleted} />}
       </>
     </div>
   );
@@ -339,6 +371,14 @@ export default function ReviewPage({ onBack, linkOwner = "", linkToken = "" }) {
     const upd = prev => prev && ({ ...prev, deals: prev.deals.map(d => d.id !== dealId ? d
       : { ...d, ownerId, ownerName, canEdit: !!prev.bd || ownerId === me }) });
     setData(upd); setAllData(upd);
+  };
+
+  // A deleted deal leaves both lists
+  const [deletedNote, setDeletedNote] = useState("");
+  const dealDeleted = (dealId, name) => {
+    const drop = prev => prev && ({ ...prev, deals: prev.deals.filter(d => d.id !== dealId) });
+    setData(drop); setAllData(drop); setOpenId("");
+    setDeletedNote(`Deleted "${name}" from HubSpot. A HubSpot admin can restore it within 90 days.`);
   };
 
   // Who are you? Name or work email → the matching HubSpot user
@@ -554,6 +594,7 @@ export default function ReviewPage({ onBack, linkOwner = "", linkToken = "" }) {
       )}
       {scope === "mine" && shown.length > 0 && !todoCount && <div className="rv-msg good" style={{ marginBottom: 12 }}>🎉 All caught up on {current.name === "BD" ? "BD" : current.name} this week. Thank you!</div>}
 
+      {deletedNote && <div className="rv-msg good" style={{ marginBottom: 12 }}>{deletedNote}</div>}
       {shown.map((d, i) => (<React.Fragment key={d.id}>
         {scope === "all" && (i === 0 || shown[i - 1].stageId !== d.stageId) && (() => {
           const g = groups.find(x => x.deals.includes(d));
@@ -561,7 +602,7 @@ export default function ReviewPage({ onBack, linkOwner = "", linkToken = "" }) {
         })()}
         <DealCard key={d.id} deal={d} index={i} owner={link?.owner || owner} token={link?.token || ""} onSignedOut={signedOut} showOwner={scope === "all"}
           open={openId === d.id} done={doneMap[d.id] || ""} onOpen={() => openDeal(d.id)} onDone={markDone}
-          people={data?.people || allData?.people} onOwnerChanged={ownerChanged} />
+          people={data?.people || allData?.people} onOwnerChanged={ownerChanged} onDeleted={dealDeleted} />
       </React.Fragment>))}
     </div>
   );

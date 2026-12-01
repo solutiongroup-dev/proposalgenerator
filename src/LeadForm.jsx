@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadDraft, saveDraft, clearDraft, store } from "./draft.js";
 import { CompanyPicker, emailDomainOf } from "./CompanyPicker.jsx";
+import TrainingVideo from "./TrainingVideo.jsx";
 
 // ── Sales lead (prequalification) ────────────────────────────────────────────
 // Field staff enter a new lead; /api/lead creates the deal in the Project or
@@ -149,6 +150,7 @@ export default function LeadForm({ onBack }) {
       <button className="form-back" onClick={onBack}>← Back</button>
       <div className="form-title">Enter a sales lead</div>
       <div className="form-subtitle">Goes straight into HubSpot at the Prequalification stage. What you type is saved on this device until it's sent.</div>
+      <TrainingVideo section="lead" />
 
       <form className="lead-card" onSubmit={submit} noValidate>
         <div className="lead-section">Opportunity type <span style={{ color: "#e24b4a" }}>*</span></div>

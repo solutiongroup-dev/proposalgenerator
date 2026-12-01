@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { store } from "./draft.js";
+import TrainingVideo from "./TrainingVideo.jsx";
 
 // ── Weekly deal review ────────────────────────────────────────────────────────
 // Each deal owner confirms or updates their open deals: customer email, close date,
@@ -485,6 +486,7 @@ export default function ReviewPage({ onBack, linkOwner = "", linkToken = "" }) {
       <style>{css}</style>
       {onBack && <button className="form-back" onClick={onBack}>← Back to the portal</button>}
       <div className="form-title">Weekly deal review</div>
+      <TrainingVideo section="review" />
 
       {needWho ? (
         <>

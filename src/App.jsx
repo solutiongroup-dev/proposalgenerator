@@ -15,6 +15,7 @@ import { signOut } from "./Login.jsx";
 import LeadForm from "./LeadForm.jsx";
 import ReviewPage from "./ReviewPage.jsx";
 import Feedback from "./Feedback.jsx";
+import TrainingVideo from "./TrainingVideo.jsx";
 import { CompanyPicker, DealPicker, emailDomainOf } from "./CompanyPicker.jsx";
 
 
@@ -1698,6 +1699,7 @@ ${WS_PARSE_GUIDE}`;
           <p>{page==="generate"
             ? "Build a branded assessment or proposal in minutes. Upload your files and let Claude do the writing."
             : "Describe a freeform document for Claude to write now, or send a brief for files that need photos and design work."}</p>
+          <TrainingVideo section={page} />
           {page==="generate" && savedBanner}
           <div className={"doc-cards" + (page==="files" ? " portal-cards" : "")}>
             {DOC_TYPES.filter(dt => (page==="files") === (dt.id==="custom" || dt.id==="design")).map(dt=>(

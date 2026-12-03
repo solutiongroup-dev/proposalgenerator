@@ -8,13 +8,37 @@ const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174";
 
 export class FileTooLargeError extends Error {}
 
+// ── Copy each added file into memory right away ──────────────────────────────
+// The browser only keeps a pointer to a picked file and reads it later, at parse or generate
+// time. If the file changed in between (saved again in Excel, synced by OneDrive or SharePoint,
+// moved, or locked because it's open in Excel on Windows), that later read fails with
+// "NotReadableError ... permission problems ... after a reference to a file was acquired".
+// Reading it once when it's added keeps a copy that can't go stale.
+export async function snapshotFiles(list) {
+  const ok = [], unreadable = [];
+  for (const f of Array.from(list || [])) {
+    try { ok.push(new File([await f.arrayBuffer()], f.name, { type: f.type, lastModified: f.lastModified })); }
+    catch { unreadable.push(f.name); }
+  }
+  return { ok, unreadable };
+}
+
+export const unreadableMessage = names =>
+  `Couldn't open ${names.join(", ")}. If it's open in Excel or Word, close it. If it's in OneDrive or SharePoint, right-click it and choose "Always keep on this device" (or save a copy to your Desktop). Then add it again.`;
+
+// Plain-language text for a file that could no longer be read when it was used
+export const fileErrorText = e =>
+  e?.name === "NotReadableError" || /could not be read|permission problems|after a reference to a file|Failed to read file/i.test(String(e?.message || ""))
+    ? "One of the attached files couldn't be read. It was probably changed, synced or opened in Excel after you added it. Remove it, add it again, and retry."
+    : e?.message;
+
 const b64Size = bytes => Math.ceil(bytes / 3) * 4;
 
 function readAsBase64(blob) {
   return new Promise((res, rej) => {
     const r = new FileReader();
     r.onload = () => res(String(r.result).split(",")[1]);
-    r.onerror = () => rej(new Error("Failed to read file"));
+    r.onerror = () => rej(r.error || new Error("Failed to read file"));
     r.readAsDataURL(blob);
   });
 }

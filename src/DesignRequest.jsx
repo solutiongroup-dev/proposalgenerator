@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { loadDraft, saveDraft, clearDraft, savedLabel, store } from "./draft.js";
+import { snapshotFiles, unreadableMessage } from "./fileprep.js";
 
 // ── Design Request ───────────────────────────────────────────────────────────
 // For documents that need photos, custom layout or design work and don't fit the
@@ -131,14 +132,15 @@ export default function DesignRequest({ onBack, defaultName, email, seed, onSeed
     </select>
   );
 
-  const addFiles = list => {
-    const added = Array.from(list).map(file => ({
+  const addFiles = async list => {
+    const snap = await snapshotFiles(list);
+    const added = snap.ok.map(file => ({
       file, note: "", progress: 0, url: "",
       role: file.type.startsWith("image/") ? FILE_ROLES[0] : FILE_ROLES[1],
       tooBig: file.size > MAX_FILE_MB * 1048576,
     }));
     setFiles(p => [...p, ...added]);
-    setErr("");
+    setErr(snap.unreadable.length ? unreadableMessage(snap.unreadable) : "");
   };
   const setFile = (i, patch) => setFiles(p => p.map((x, j) => j === i ? { ...x, ...patch } : x));
 

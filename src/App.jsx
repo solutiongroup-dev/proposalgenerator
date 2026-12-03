@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { prepareBinaryFiles, FileTooLargeError } from "./fileprep.js";
+import { prepareBinaryFiles, FileTooLargeError, snapshotFiles, unreadableMessage, fileErrorText } from "./fileprep.js";
 import DesignRequest from "./DesignRequest.jsx";
 import { loadDraft, saveDraft, clearDraft, savedLabel, store } from "./draft.js";
 import WaterSolveForm, { WS_FIELDS, WS_PARSE_KEYS, WS_DEFAULTS, WS_PARSE_GUIDE, parseWsItems, wsItemsTotal, wsProposalNumber } from "./WaterSolveForm.jsx";
@@ -1116,7 +1116,7 @@ export default function App() {
       setCustomGenerating(false);
     } catch(e) {
       setCustomGenerating(false);
-      setCustomErr(`Generation failed: ${e.message}`);
+      setCustomErr(`Generation failed: ${fileErrorText(e)}`);
     }
   };
 
@@ -1231,7 +1231,7 @@ ${WS_PARSE_GUIDE}`;
       // Go to section builder for proposals and projects, skip it for assessments
       setPage(suggested === 'assessment' || suggested === 'watersolve' ? 'form' : 'sections');
     } catch(e) {
-      setParseErr("Parse failed: " + e.message);
+      setParseErr("Parse failed: " + fileErrorText(e));
     } finally {
       setParsing(false);
     }
@@ -1245,8 +1245,9 @@ ${WS_PARSE_GUIDE}`;
     }
   };
 
-  const addFiles = (incoming) => {
-    const ok = Array.from(incoming).filter(f=>
+  const addFiles = async (incoming) => {
+    incoming = Array.from(incoming || []);
+    const ok = incoming.filter(f=>
       ["application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document",
        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
        "application/vnd.ms-excel", "application/vnd.ms-excel.sheet.macroEnabled.12", "application/vnd.ms-excel.sheet.binary.macroEnabled.12",
@@ -1254,10 +1255,19 @@ ${WS_PARSE_GUIDE}`;
        "image/png","image/jpeg"].includes(f.type)
       || f.name.toLowerCase().endsWith(".csv") || isSpreadsheet(f)
     );
-    const skipped = Array.from(incoming).filter(f => !ok.includes(f)).map(f => f.name);
-    setParseErr(skipped.length ? `Not added (this file type can't be read): ${skipped.join(", ")}. Use PDF, Word, Excel, CSV, text, or PNG/JPEG images.` : "");
-    setFiles(p=>[...p,...ok].slice(0,10));
+    const skipped = incoming.filter(f => !ok.includes(f)).map(f => f.name);
+    const snap = await snapshotFiles(ok);
+    setParseErr([skipped.length && `Not added (this file type can't be read): ${skipped.join(", ")}. Use PDF, Word, Excel, CSV, text, or PNG/JPEG images.`,
+      snap.unreadable.length && unreadableMessage(snap.unreadable)].filter(Boolean).join(" "));
+    setFiles(p=>[...p,...snap.ok].slice(0,10));
     setParsed(false);
+  };
+
+  // Custom document attachments, copied into memory when added (see snapshotFiles)
+  const addCustomFiles = async incoming => {
+    const snap = await snapshotFiles(incoming);
+    setCustomErr(snap.unreadable.length ? unreadableMessage(snap.unreadable) : "");
+    setCustomFiles(p=>[...p,...snap.ok].slice(0,10));
   };
 
   const docFields = docType==="assessment" ? ASSESSMENT_FIELDS : docType==="proposal" ? PROPOSAL_FIELDS : docType==="project" ? PROJECT_PROPOSAL_FIELDS : docType==="watersolve" ? WS_FIELDS : OTHER_FIELDS;
@@ -1306,7 +1316,7 @@ ${WS_PARSE_GUIDE}`;
       if (e.message === "CORS_BLOCKED") {
         setParseErr("Browser blocked the API call (CORS). This app must be deployed to a web server to call the Anthropic API — it cannot run from a local file or from inside Claude.ai. Deploy to Vercel or Netlify and it will work.");
       } else {
-        setParseErr(`Parse failed: ${e.message}`);
+        setParseErr(`Parse failed: ${fileErrorText(e)}`);
       }
     }
     finally    { setParsing(false); }
@@ -1553,7 +1563,7 @@ ${WS_PARSE_GUIDE}`;
       return true;
     } catch(e) {
       setGenerating(false);
-      setGenErr(`${isRevision ? "Revision" : "Generation"} failed: ${e.message}`);
+      setGenErr(`${isRevision ? "Revision" : "Generation"} failed: ${fileErrorText(e)}`);
       return false;
     }
   };
@@ -1945,10 +1955,10 @@ ${WS_PARSE_GUIDE}`;
             <div
               style={{border:"2px dashed #c8d4e8",borderRadius:8,padding:"18px 24px",textAlign:"center",cursor:"pointer",background:"#fafbfc",transition:"all 0.18s"}}
               onDragOver={e=>{e.preventDefault();}}
-              onDrop={e=>{e.preventDefault();setCustomFiles(p=>[...p,...Array.from(e.dataTransfer.files)].slice(0,10));}}
+              onDrop={e=>{e.preventDefault();addCustomFiles(e.dataTransfer.files);}}
               onClick={()=>document.getElementById('custom-file-input').click()}
             >
-              <input id="custom-file-input" type="file" multiple accept=".pdf,.docx,.xlsx,.xlsm,.xlsb,.xls,.csv,.txt,.png,.jpg" style={{display:"none"}} onChange={e=>setCustomFiles(p=>[...p,...Array.from(e.target.files)].slice(0,10))} />
+              <input id="custom-file-input" type="file" multiple accept=".pdf,.docx,.xlsx,.xlsm,.xlsb,.xls,.csv,.txt,.png,.jpg" style={{display:"none"}} onChange={e=>{addCustomFiles(e.target.files); e.target.value="";}} />
               <div style={{fontSize:24,marginBottom:6}}>📎</div>
               <div style={{fontSize:13,color:"#7a8a9a"}}>Drop files or click to upload — PDF, DOCX, Excel (incl. .xlsm), CSV, images</div>
             </div>

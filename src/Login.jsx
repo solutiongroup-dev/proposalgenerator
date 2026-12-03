@@ -5,6 +5,7 @@
 // the sign-in screen comes back, and the autosaved draft restores after sign-in.
 
 import { useEffect, useState } from "react";
+import ErrorHelp from "./ErrorHelp.jsx";
 import SG_LOGO from "./sg_logo.png";
 
 const BLUE = "#1a3a6b";
@@ -92,7 +93,7 @@ export default function LoginGate({ children }) {
           <label htmlFor="sg-pw" style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#333", marginBottom: 6 }}>Team password</label>
           <input id="sg-pw" type="password" autoComplete="current-password" autoFocus value={password} onChange={e => setPassword(e.target.value)}
             style={{ width: "100%", padding: "11px 12px", fontSize: 15, border: "1px solid #cbd5e0", borderRadius: 8, fontFamily: "inherit", marginBottom: 14, boxSizing: "border-box" }} />
-          {error && <div role="alert" style={{ color: "#b42318", background: "#fef3f2", border: "1px solid #fecdca", borderRadius: 8, padding: "9px 12px", fontSize: 13, marginBottom: 14 }}>{error}</div>}
+          {error && <div role="alert" style={{ color: "#b42318", background: "#fef3f2", border: "1px solid #fecdca", borderRadius: 8, padding: "9px 12px", fontSize: 13, marginBottom: 14 }}>{error}<ErrorHelp error={error} canReport={false} /></div>}
           <button type="submit" disabled={busy || !password}
             style={{ width: "100%", background: "#2B579A", color: "white", border: "none", borderRadius: 8, padding: "12px", fontSize: 15, fontWeight: 600, fontFamily: "inherit", cursor: busy || !password ? "default" : "pointer", opacity: busy || !password ? 0.6 : 1 }}>
             {busy ? "Signing in…" : "Sign in"}

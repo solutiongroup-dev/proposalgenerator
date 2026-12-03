@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { loadDraft, saveDraft, clearDraft, savedLabel, store } from "./draft.js";
 import { snapshotFiles, unreadableMessage } from "./fileprep.js";
+import ErrorHelp from "./ErrorHelp.jsx";
 
 // ── Design Request ───────────────────────────────────────────────────────────
 // For documents that need photos, custom layout or design work and don't fit the
@@ -335,7 +336,7 @@ export default function DesignRequest({ onBack, defaultName, email, seed, onSeed
         )}
       </div>
 
-      {err && <div className="err-banner"><span>⚠</span><span>{err}</span></div>}
+      {err && <div className="err-banner"><span>⚠</span><span>{err}<ErrorHelp error={err} /></span></div>}
       <button className="btn-parse-big" onClick={submit} disabled={busy}>
         {busy ? `⏳ ${status || "Sending…"}` : "Send request"}
       </button>

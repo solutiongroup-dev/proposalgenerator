@@ -16,6 +16,7 @@ import LeadForm from "./LeadForm.jsx";
 import ReviewPage from "./ReviewPage.jsx";
 import Feedback from "./Feedback.jsx";
 import TrainingVideo from "./TrainingVideo.jsx";
+import ErrorHelp from "./ErrorHelp.jsx";
 import { CompanyPicker, DealPicker, emailDomainOf } from "./CompanyPicker.jsx";
 
 
@@ -1782,7 +1783,7 @@ ${WS_PARSE_GUIDE}`;
             </div>
           </div>
 
-          {parseErr && <div className="err-banner" style={{marginBottom:12}}><span>⚠</span><span>{parseErr}</span></div>}
+          {parseErr && <div className="err-banner" style={{marginBottom:12}}><span>⚠</span><span>{parseErr}<ErrorHelp error={parseErr} /></span></div>}
 
           <button
             className="btn-parse-big"
@@ -1974,7 +1975,7 @@ ${WS_PARSE_GUIDE}`;
             )}
           </div>
 
-          {customErr && <div className="err-banner" style={{marginBottom:12}}><span>⚠</span><span>{customErr}</span></div>}
+          {customErr && <div className="err-banner" style={{marginBottom:12}}><span>⚠</span><span>{customErr}<ErrorHelp error={customErr} /></span></div>}
 
           <button
             className="btn-parse-big"
@@ -2115,6 +2116,7 @@ ${WS_PARSE_GUIDE}`;
                 {genErr && (
                   <div style={{fontSize:12,color:"#991b1b",marginTop:6,fontWeight:500,whiteSpace:"pre-line",lineHeight:1.5}}>
                     ⚠ {genErr}
+                    <ErrorHelp error={genErr} />
                   </div>
                 )}
                 <div style={{marginTop:8,display:"flex",alignItems:"center",gap:8}}>
@@ -2144,6 +2146,7 @@ ${WS_PARSE_GUIDE}`;
                   color: hubspotStatus.state === "error" ? "#991b1b" : hubspotStatus.state === "done" ? "#166534" : "#5a6577",
                 }}>
                   {hubspotStatus.state === "done" ? "✓ " : hubspotStatus.state === "error" ? "⚠ " : ""}{hubspotStatus.text}
+                  {hubspotStatus.state === "error" && <ErrorHelp error={"HubSpot: " + hubspotStatus.text} />}
                   {/* "note": saved, with something worth knowing; shown in plain grey, not as an error */}
                 </div>
               )}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { store } from "./draft.js";
 import TrainingVideo from "./TrainingVideo.jsx";
+import ErrorHelp from "./ErrorHelp.jsx";
 
 // ── Weekly deal review ────────────────────────────────────────────────────────
 // Each deal owner confirms or updates their open deals: customer email, close date,
@@ -172,7 +173,7 @@ function OwnerLine({ deal, owner, token, people, canEdit, onSignedOut, onOwnerCh
         <button className="rv-btn primary small" disabled={!pick || busy} onClick={save}>{busy ? "Saving…" : "Save owner"}</button>
         <button className="rv-link" onClick={() => { setEditing(false); setPick(""); }}>Cancel</button>
       </>}
-      {msg && <div className={"rv-msg " + (msg.bad ? "bad" : "good")} style={{ width: "100%" }}>{msg.text}</div>}
+      {msg && <div className={"rv-msg " + (msg.bad ? "bad" : "good")} style={{ width: "100%" }}>{msg.text}{msg.bad && <ErrorHelp error={msg.text} />}</div>}
     </div>
   );
 }
@@ -200,7 +201,7 @@ function DeleteDeal({ deal, owner, token, onSignedOut, onDeleted }) {
         <button className="rv-btn danger small" disabled={busy} onClick={remove}>{busy ? "Deleting…" : "Yes, delete"}</button>
         <button className="rv-link" disabled={busy} onClick={() => { setAsking(false); setErr(""); }}>Cancel</button>
       </>}
-      {err && <div className="rv-msg bad" style={{ width: "100%" }}>{err}</div>}
+      {err && <div className="rv-msg bad" style={{ width: "100%" }}>{err}<ErrorHelp error={err} /></div>}
     </div>
   );
 }
@@ -259,7 +260,7 @@ function DealCard({ deal, index, owner, token, open, done, onOpen, onDone, onSig
   if (!open) return (
     <div className="rv-card closed" id={`deal-${deal.id}`}>
       {row}
-      {msg && <div className={"rv-msg " + (msg.bad ? "bad" : "good")}>{msg.text}</div>}
+      {msg && <div className={"rv-msg " + (msg.bad ? "bad" : "good")}>{msg.text}{msg.bad && <ErrorHelp error={msg.text} />}</div>}
       {savedNote && <div style={{ fontSize: 12, color: "#0a6554", margin: "6px 0 0 40px" }}>✓ {savedNote}</div>}
     </div>
   );
@@ -304,7 +305,7 @@ function DealCard({ deal, index, owner, token, open, done, onOpen, onDone, onSig
             <textarea value={context} onChange={e => setContext(e.target.value)} placeholder="e.g. Customer delayed decision to Q1; waiting on capital approval" /></div>
         </div>
         </fieldset>
-        {msg && <div className={"rv-msg " + (msg.bad ? "bad" : "good")}>{msg.text}</div>}
+        {msg && <div className={"rv-msg " + (msg.bad ? "bad" : "good")}>{msg.text}{msg.bad && <ErrorHelp error={msg.text} />}</div>}
         {canEdit && <div className="rv-actions">
           <button className="rv-btn primary" disabled={busy || (!changed.length && !context.trim())} onClick={() => save(false)}>{busy ? "Saving…" : "Save changes"}</button>
           <button className="rv-btn ghost" disabled={busy || changed.length > 0} onClick={() => save(true)} title={changed.length ? "You've made changes. Save them instead." : ""}>No updates</button>
@@ -511,7 +512,7 @@ export default function ReviewPage({ onBack, linkOwner = "", linkToken = "" }) {
         </div>
       )}
 
-      {error && <div className="rv-msg bad">{error}</div>}
+      {error && <div className="rv-msg bad">{error}<ErrorHelp error={error} /></div>}
 
       {data && (
         <div className="rv-scope" role="tablist">
@@ -549,7 +550,7 @@ export default function ReviewPage({ onBack, linkOwner = "", linkToken = "" }) {
           <div className="rv-sub">BD deals are open to Tim, John, Chris and Brian. Enter your personal password; it stays unlocked on this device for 30 days.</div>
           <input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Personal password" autoFocus />
           <button className="rv-btn primary" type="submit" disabled={signingIn || !password.trim()}>{signingIn ? "Checking…" : "Open BD"}</button>
-          {bdError && <div className="rv-msg bad">{bdError}</div>}
+          {bdError && <div className="rv-msg bad">{bdError}<ErrorHelp error={bdError} /></div>}
         </form>
       )}
 

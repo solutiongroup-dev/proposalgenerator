@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { loadDraft, saveDraft, clearDraft, store } from "./draft.js";
 import { CompanyPicker, emailDomainOf } from "./CompanyPicker.jsx";
 import TrainingVideo from "./TrainingVideo.jsx";
+import ErrorHelp from "./ErrorHelp.jsx";
 
 // ── Sales lead (prequalification) ────────────────────────────────────────────
 // Field staff enter a new lead; /api/lead creates the deal in the Project or
@@ -215,7 +216,7 @@ export default function LeadForm({ onBack }) {
         </div>
         {ownersError && <div className="lead-msg warn">{ownersError}. Type the name instead; it will be noted on the deal.</div>}
 
-        {error && <div className="lead-msg bad" role="alert">{error}</div>}
+        {error && <div className="lead-msg bad" role="alert">{error}<ErrorHelp error={error} /></div>}
         <button type="submit" className="lead-submit" disabled={busy}>{busy ? "Adding to HubSpot…" : "Add lead to HubSpot"}</button>
       </form>
     </div>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { store } from "./draft.js";
 
 // ── Feedback ──────────────────────────────────────────────────────────────────
@@ -46,11 +46,18 @@ export default function Feedback({ page, docType, context, variant = "header", l
   const [sent, setSent] = useState(false);
   const [delivered, setDelivered] = useState(true);
 
-  const show = () => {
+  const show = (prefill = "") => {
     setArea(AREAS[AREA_FOR_PAGE[page] ?? 5]);
     setName(store.get("sg_generated_by") || "");
-    setRating(""); setMessage(""); setError(""); setSent(false); setOpen(true);
+    setRating(prefill ? "Didn't work" : ""); setMessage(prefill); setError(""); setSent(false); setOpen(true);
   };
+
+  // "Still stuck? Report it" under an error opens this form with the error filled in
+  useEffect(() => {
+    const onReport = e => { if (e.detail?.handled) return; if (e.detail) e.detail.handled = true; show(e.detail?.message || ""); };
+    window.addEventListener("sg-feedback", onReport);
+    return () => window.removeEventListener("sg-feedback", onReport);
+  });
 
   const send = async () => {
     if (!message.trim()) { setError("Tell us what happened or what would work better."); return; }
@@ -80,8 +87,8 @@ export default function Feedback({ page, docType, context, variant = "header", l
   return (<>
     <style>{css}</style>
     {variant === "inline"
-      ? <div className="fb-inline-wrap"><button className="fb-inline" onClick={show}>💬 Provide input/feedback on this tool</button></div>
-      : <button className="help-btn" onClick={show} title="Tell us what would make this work better">💬 Feedback</button>}
+      ? <div className="fb-inline-wrap"><button className="fb-inline" onClick={() => show()}>💬 Provide input/feedback on this tool</button></div>
+      : <button className="help-btn" onClick={() => show()} title="Tell us what would make this work better">💬 Feedback</button>}
     {open && (
       <div className="fb-overlay" onClick={e => { if (e.target === e.currentTarget) setOpen(false); }}>
         <div className="fb-modal" role="dialog" aria-label="Send feedback">
